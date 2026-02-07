@@ -1,0 +1,156 @@
+@import "tailwindcss";
+
+@theme {
+  /* Cockpit color palette */
+  --color-hull: #0a0e14;
+  --color-bulkhead: #111922;
+  --color-panel: #1a2332;
+  --color-trim: #2a3a4e;
+
+  --color-phosphor: #33ff99;
+  --color-phosphor-dim: #1a804d;
+  --color-phosphor-glow: #33ff9940;
+
+  --color-amber: #ffaa33;
+  --color-amber-dim: #805515;
+
+  --color-alert: #ff3344;
+  --color-alert-dim: #801a22;
+
+  --color-cyan: #33ccff;
+  --color-cyan-dim: #1a6680;
+
+  --font-mono: "IBM Plex Mono", "Fira Code", "JetBrains Mono", ui-monospace,
+    monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-mono);
+    background-color: var(--color-hull);
+    color: var(--color-phosphor);
+  }
+
+  /* CRT scanline effect */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9999;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0, 0, 0, 0.15) 2px,
+      rgba(0, 0, 0, 0.15) 4px
+    );
+  }
+
+  /* Subtle screen flicker */
+  @keyframes flicker {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    97% {
+      opacity: 1;
+    }
+    98% {
+      opacity: 0.95;
+    }
+    99% {
+      opacity: 1;
+    }
+  }
+
+  body {
+    animation: flicker 8s infinite;
+  }
+
+  /* Scrollbar styling */
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--color-hull);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-trim);
+    border-radius: 3px;
+  }
+}
+
+@layer components {
+  .panel {
+    border: 1px solid var(--color-trim);
+    background-color: var(--color-panel);
+    padding: 1rem;
+    position: relative;
+  }
+
+  .panel::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--color-phosphor-dim),
+      transparent
+    );
+  }
+
+  .panel-header {
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: var(--color-phosphor-dim);
+    border-bottom: 1px solid var(--color-trim);
+    padding-bottom: 0.5rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .glow-text {
+    text-shadow: 0 0 8px var(--color-phosphor-glow);
+  }
+
+  .indicator {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--color-phosphor);
+    box-shadow: 0 0 4px var(--color-phosphor-glow);
+  }
+
+  .indicator--amber {
+    background-color: var(--color-amber);
+    box-shadow: 0 0 4px var(--color-amber);
+  }
+
+  .indicator--alert {
+    background-color: var(--color-alert);
+    box-shadow: 0 0 4px var(--color-alert);
+    animation: pulse 1.5s infinite;
+  }
+
+  @keyframes pulse {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.4;
+    }
+  }
+}
+
+@layer utilities {
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+}

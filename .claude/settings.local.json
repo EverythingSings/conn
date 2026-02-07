@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx create-next-app:*)",
+      "Bash(npx create-next-app@latest:*)",
+      "Bash(npx --yes create-next-app@latest:*)",
+      "Bash(if exist temp-init rmdir /s /q temp-init)",
+      "Bash(npm install:*)",
+      "Bash(npm uninstall:*)",
+      "Bash(npx next build:*)",
+      "Bash(git init:*)",
+      "Bash(node --version:*)",
+      "Bash(npx playwright install:*)",
+      "Bash(npm run build:*)",
+      "Bash(npm run typecheck:*)",
+      "Bash(npm run lint:*)",
+      "Bash(npx playwright test)",
+      "Bash(dir:*)",
+      "Bash(ls -la \"C:\\\\Users\\\\Trist\\\\engineering\\\\ship\\\\e2e\"\" 2>/dev/null || echo \"Directory listing not available \")",
+      "Skill(agent-browse:browser-automation)",
+      "Bash(ls:*)",
+      "Bash(^- \")",
+      "Bash(printf '\\\\n## Code Quality Standards\\\\n\\\\n\"\"Pre-existing\"\" is not an excuse for warnings or errors. Any existing warning or error in the codebase is unacceptable and should be fixed, not ignored or dismissed.\\\\n')",
+      "Bash(curl:*)",
+      "Bash(timeout:*)",
+      "Bash(gh repo list:*)"
+    ]
+  }
+}
