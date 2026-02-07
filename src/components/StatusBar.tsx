@@ -23,6 +23,10 @@ function useClock() {
 export function StatusBar({ state }: StatusBarProps) {
   const time = useClock();
 
+  const lifeSys = state.systems.find((s) => s.name === "LIFE");
+  const lifeOffline = lifeSys?.status === "offline";
+  const lifeCritical = lifeOffline && state.lifeSupportTimer >= 0 && state.lifeSupportTimer < 60;
+
   return (
     <header className="flex items-center justify-between px-4 py-2 border-b border-trim bg-bulkhead text-[0.625rem] uppercase tracking-[0.2em]" data-testid="status-bar">
       <div className="flex items-center gap-4">
@@ -69,6 +73,51 @@ export function StatusBar({ state }: StatusBarProps) {
             {state.shields}%
           </span>
         </span>
+        <span>
+          HUL{" "}
+          <span
+            className={
+              state.hull > 60
+                ? "text-phosphor"
+                : state.hull > 25
+                  ? "text-amber"
+                  : "text-alert"
+            }
+          >
+            {state.hull}%
+          </span>
+        </span>
+        <span>
+          COH{" "}
+          <span
+            className={
+              state.coherence > 60
+                ? "text-phosphor"
+                : state.coherence > 30
+                  ? "text-amber"
+                  : "text-alert"
+            }
+            style={state.coherence <= 30 ? { animation: "pulse 1.5s infinite" } : undefined}
+          >
+            {Math.round(state.coherence)}%
+          </span>
+        </span>
+        <span>
+          JMP{" "}
+          <span
+            className={state.jumpCooldown > 0 ? "text-amber" : "text-phosphor"}
+          >
+            {state.jumpCooldown > 0 ? `${Math.ceil(state.jumpCooldown)}s` : "RDY"}
+          </span>
+        </span>
+        {lifeCritical && (
+          <span
+            className="text-alert font-bold"
+            style={{ animation: "lifeCritical 0.5s infinite" }}
+          >
+            LIFE CRITICAL
+          </span>
+        )}
         <span className="text-phosphor-dim">
           {time}Z
         </span>

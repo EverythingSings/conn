@@ -17,6 +17,18 @@ npm run lint         # ESLint
 npm run typecheck    # tsc --noEmit (type checking without emit)
 ```
 
+### Testing via API
+
+The dev server exposes `POST /api/command` for headless play-testing. Use it to exercise commands without a browser:
+
+```bash
+curl -s -X POST http://localhost:3000/api/command \
+  -H "Content-Type: application/json" \
+  -d '{"command":"scan"}'
+```
+
+Returns `{ ok, alerts, state }` — the full ship state plus any new alerts from the command.
+
 ## Architecture
 
 ### Stack
@@ -29,7 +41,8 @@ npm run typecheck    # tsc --noEmit (type checking without emit)
 State management follows Effect's service pattern, not React context or Redux:
 
 - `src/lib/runtime.ts` — Defines `ShipService` (an Effect `Context.Tag`) with a `Layer.scoped` live implementation using `Ref` for state. All ship state mutations flow through this service.
-- `src/lib/hooks.ts` — React bridge. A singleton `ManagedRuntime` wraps `ShipServiceLive`. The `useEffectRunner()` hook returns a function to run Effects that require `ShipService`. `useShipState()` polls the service for state.
+- `src/lib/hooks.ts` — React bridge. A singleton `ManagedRuntime` wraps `ShipServiceLive`. The `useEffectRunner()` hook returns a function to run Effects that require `ShipService`. `useShipState()` subscribes to state via push notifications (no polling).
+- `src/lib/useAnimationFrame.ts` — Shared `requestAnimationFrame` hook. Accepts `(callback: (dt: number) => void, active: boolean)`. Caps dt at 0.1s to handle tab-blur. Uses ref for callback to avoid re-subscribing. Used by `Starfield.tsx`.
 
 To add new state or capabilities, extend `ShipState` and `ShipService` in `runtime.ts`, then consume via `useEffectRunner()` in components.
 
@@ -37,10 +50,16 @@ To add new state or capabilities, extend `ShipState` and `ShipService` in `runti
 
 The cockpit is a grid of `Panel` components inside a `Cockpit` shell:
 
-- `src/components/Cockpit.tsx` — Main layout: StatusBar (top), grid of panels (middle), CommandInput (bottom)
+- `src/components/Cockpit.tsx` — Main layout: StatusBar (top), grid of panels (middle), CommandInput (bottom). Mounts Starfield and JumpFlash overlays, applies power-mode CSS filter (brightness/saturation) to the main panel area with 1s transitions.
 - `src/components/Panel.tsx` — Generic container with label header, border styling, and optional column span
 - `src/components/CommandInput.tsx` — Terminal-style input with command history (up/down arrows). Commands dispatch to `ShipService` via Effect.
-- `src/components/StatusBar.tsx`, `SystemsPanel.tsx`, `NavigationPanel.tsx`, `ShieldsPanel.tsx`, `AlertsPanel.tsx` — Individual cockpit instruments
+- `src/components/StatusBar.tsx`, `AlertsPanel.tsx` — Individual cockpit instruments
+- `src/components/NavigationPanel.tsx` — Compass with smooth rotation (handles 359°→1° wraparound via cumulative angle tracking), engine glow bars (PORT/STBD SVGs, color-tiered by velocity), nav target chevron with distance readout
+- `src/components/ShieldsPanel.tsx` — Hex shield diagram (three concentric hexagons with `stroke-dasharray` fill: inner 0–50%, outer 50–100%), segment bar below, critical pulse at ≤25%
+- `src/components/SystemsPanel.tsx` — Load bars with glow pulse at 70%+ and amber pulse at 90%+, offline systems get CRT-flicker animation
+- `src/components/TrackerPanel.tsx` — Radar with scan sweep wedge (15° arc driven by `scanProgress`), anomaly blips colored by type with pulsing dots and expanding rings, radar-reveal mechanic during active scan
+- `src/components/Starfield.tsx` — Full-viewport `<canvas>` behind the cockpit grid (`fixed inset-0 z-0`). ~300 phosphor-green stars with velocity-responsive rendering: static twinkle at rest, drift at low speed, streaks at medium, radial warp at 36+ m/s. Responds to heading for drift direction. Power modes: `offline` = black, `standby` = 30% brightness / no motion.
+- `src/components/JumpFlash.tsx` — Full-screen overlay (`fixed inset-0 z-50`). Watches latest alert for "Jump complete" prefix, triggers 600ms green→white→fade CSS animation.
 
 ### Design System
 
@@ -48,8 +67,45 @@ Colors and component classes are defined in `src/app/globals.css` using Tailwind
 
 - **Colors**: `hull` (darkest bg), `bulkhead`, `panel`, `trim` (borders), `phosphor`/`phosphor-dim`/`phosphor-glow` (green text), `amber`, `alert` (red), `cyan`
 - **CSS components**: `.panel`, `.panel-header`, `.glow-text`, `.indicator` (status dots with variants `--amber`, `--alert`)
-- **Effects**: CRT scanline overlay via `body::after`, subtle screen flicker animation
+- **Effects**: CRT scanline overlay via `body::after`, subtle screen flicker animation, plus data-driven animation keyframes: `jumpFlash`, `loadPulse`/`loadPulseFast` (system load glow), `offlineFlicker` (erratic CRT dying), `shieldCritical` (shield hex pulse at ≤25%), `engineFlicker` (thruster bars at high velocity)
 - **Font**: IBM Plex Mono loaded via `next/font/google`, set as CSS variable `--font-mono`
+
+### Animation Layer
+
+The cockpit uses data-driven animations — no animation libraries. Pure CSS keyframes, canvas `requestAnimationFrame`, and SVG `<animate>`.
+
+**Visual stack (z-index order):**
+1. `Starfield` canvas (`z-0`, `fixed inset-0`) — behind everything
+2. Panel grid with opaque `bg-panel` backgrounds — stars show in gaps/margins only
+3. `JumpFlash` overlay (`z-50`, `fixed inset-0`) — above panels, below scanlines
+4. CRT scanlines (`z-index: 9999`, `body::after`) — on top of everything
+
+**All animation elements use `pointer-events: none`** — they never interfere with input or agent interaction.
+
+**Power mode integration:** Cockpit `<main>` has a CSS filter that transitions over 1s:
+- `online` → no filter
+- `standby` → `brightness(0.5) saturate(0.5)`
+- `offline` → `brightness(0.1) saturate(0)` (near-black)
+
+The Starfield handles power modes independently (black canvas when offline, dim static stars when standby).
+
+**Velocity tiers** (used by Starfield and NavigationPanel engine bars):
+| Range | Starfield | Engine Bars |
+|-------|-----------|-------------|
+| 0 | Static twinkle | Empty |
+| 1–15 | Slow drift | phosphor-dim fill |
+| 16–35 | Short streaks | phosphor fill |
+| 36–50 | Long radial streaks | amber fill + flicker |
+
+**Anomaly blip colors** (TrackerPanel):
+| Type | Color |
+|------|-------|
+| energy-signature | phosphor (#33ff99) |
+| debris-field | amber (#ffaa33) |
+| distress-signal | alert (#ff3344), fast pulse |
+| gravitational-anomaly | cyan (#33ccff) |
+| subspace-rift | amber, flicker |
+| unknown-contact | phosphor-dim, slow pulse |
 
 ### Adding a New Panel
 
@@ -82,7 +138,9 @@ Agents play via browser automation (Playwright, Puppeteer, etc.):
 2. **Output**: Read alert messages and panel text for feedback. Alerts appear in the Alerts panel as timestamped lines with level prefixes (`[INF]`, `[WRN]`)
 3. **State**: Read panel contents to observe ship state (heading, velocity, shields, systems, position)
 
-No separate API exists. The browser IS the API.
+The browser IS the primary API. The `POST /api/command` endpoint also works for headless agent testing (see Testing via API above).
+
+**Visual overlays (Starfield, JumpFlash) are purely decorative** — all use `pointer-events: none` and `aria-hidden="true"`. They do not wrap or obscure any interactive elements. The DOM structure of panels, inputs, and alert text is unchanged by animations.
 
 ### Command Design Rules
 
@@ -120,6 +178,8 @@ In-game commands entered via the command input:
 | `stop` | `all stop` | `stop` | `All stop` | — |
 | `jump` | `jmp` | `jump <x> <y> <z>` | `Jump complete — position {x}/{y}/{z}` | — |
 | `pos` | — | `pos` | — | `Position: {x} / {y} / {z}` |
+| `nav` | — | `nav <x> <y> <z> [speed]` / `nav clear` | `Nav target set to {x}/{y}/{z} at {speed} m/s` / `Nav target cleared` | `Nav target: {x}/{y}/{z} at {speed} m/s` / `Nav target: none` |
+| `scan` | — | `scan [results]` | `Scan: initiated radius={r}` | `Scan: in progress {pct}%` / `Scan: {n} contact(s)` |
 | `status` | — | `status` | — | `Status: power={} heading={az}/{el} velocity={} shields={} position={x}/{y}/{z}` |
 | `help` | — | `help` | — | Lists all commands with syntax |
 
@@ -132,6 +192,10 @@ In-game commands entered via the command input:
 - `@effect/schema` is deprecated and merged into `effect` — use `import { Schema } from "effect"` if you need schema validation
 - Alert messages are the command response channel — keep them parseable, not just human-friendly. Prefer structured text (`Key: value`) over prose
 - When in doubt, optimize for agent-parseability. An agent-friendly format is always human-readable; the reverse is not always true
+- Animations are data-driven from ship state — no timers or intervals in components. Use `useAnimationFrame` for canvas loops, CSS keyframes for pulsing/flickering, SVG `<animate>` for blip effects
+- All visual overlays must be `pointer-events: none` and `aria-hidden="true"` to preserve agent-playability
+- Smooth CSS transitions (0.3–0.5s) on state-driven style changes (rotation, fill, color). Avoid jarring jumps.
+- Handle angle wraparound (359°→1°) with cumulative rotation tracking, not raw angle values
 
 ## Code Quality Standards
 

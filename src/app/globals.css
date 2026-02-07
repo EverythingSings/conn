@@ -147,6 +147,218 @@
       opacity: 0.4;
     }
   }
+
+  /* Phase 1: Jump flash overlay */
+  @keyframes jumpFlash {
+    0% {
+      background: rgba(51, 255, 153, 0.9);
+    }
+    15% {
+      background: rgba(255, 255, 255, 0.7);
+    }
+    100% {
+      background: rgba(51, 255, 153, 0);
+    }
+  }
+
+  /* Phase 3: System load glow pulse */
+  @keyframes loadPulse {
+    0%,
+    100% {
+      box-shadow: 0 0 4px var(--color-phosphor-glow);
+    }
+    50% {
+      box-shadow: 0 0 10px var(--color-phosphor-glow);
+    }
+  }
+
+  @keyframes loadPulseFast {
+    0%,
+    100% {
+      box-shadow: 0 0 4px var(--color-amber);
+    }
+    50% {
+      box-shadow: 0 0 12px var(--color-amber);
+    }
+  }
+
+  /* Phase 3: Offline system flicker */
+  @keyframes offlineFlicker {
+    0%,
+    100% {
+      opacity: 0.5;
+    }
+    10% {
+      opacity: 0.3;
+    }
+    20% {
+      opacity: 0.5;
+    }
+    30% {
+      opacity: 0.1;
+    }
+    35% {
+      opacity: 0.5;
+    }
+    50% {
+      opacity: 0.4;
+    }
+    65% {
+      opacity: 0.2;
+    }
+    70% {
+      opacity: 0.5;
+    }
+    85% {
+      opacity: 0.3;
+    }
+  }
+
+  /* Phase 3: Shield critical pulse */
+  @keyframes shieldCritical {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.3;
+    }
+  }
+
+  /* Phase 4: Engine flicker at high velocity */
+  @keyframes engineFlicker {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    15% {
+      opacity: 0.85;
+    }
+    30% {
+      opacity: 1;
+    }
+    45% {
+      opacity: 0.9;
+    }
+    70% {
+      opacity: 0.8;
+    }
+    85% {
+      opacity: 1;
+    }
+  }
+
+  /* Destroyed overlay flicker */
+  @keyframes destroyedFlicker {
+    0% {
+      opacity: 1;
+    }
+    10% {
+      opacity: 0;
+    }
+    20% {
+      opacity: 0.8;
+    }
+    25% {
+      opacity: 0;
+    }
+    40% {
+      opacity: 0.6;
+    }
+    45% {
+      opacity: 0;
+    }
+    60% {
+      opacity: 0.4;
+    }
+    100% {
+      opacity: 0.3;
+    }
+  }
+
+  /* Pursuit entity pulse */
+  @keyframes pursuitPulse {
+    0%,
+    100% {
+      r: 3;
+      opacity: 1;
+    }
+    50% {
+      r: 5;
+      opacity: 0.5;
+    }
+  }
+
+  /* Active encounter ring */
+  @keyframes encounterRing {
+    0% {
+      r: 6;
+      opacity: 0.8;
+    }
+    100% {
+      r: 12;
+      opacity: 0;
+    }
+  }
+
+  /* Repair progress pulse */
+  @keyframes repairPulse {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.3;
+    }
+  }
+
+  /* LIFE support critical */
+  @keyframes lifeCritical {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0;
+    }
+  }
+
+  /* Coherence glitch effect */
+  @keyframes coherenceGlitch {
+    0%,
+    85%,
+    100% {
+      transform: translateX(0);
+    }
+    86% {
+      transform: translateX(-2px) skewX(-0.5deg);
+    }
+    88% {
+      transform: translateX(1px);
+    }
+  }
+
+  /* Panel border flicker at low coherence */
+  @keyframes panelBorderFlicker {
+    0%,
+    90%,
+    100% {
+      border-color: var(--color-trim);
+    }
+    92% {
+      border-color: var(--color-alert);
+    }
+    96% {
+      border-color: var(--color-cyan);
+    }
+  }
+
+  [data-coherence="low"] .panel {
+    animation: panelBorderFlicker 4s infinite;
+  }
+  [data-coherence="critical"] .panel {
+    animation: panelBorderFlicker 1.5s infinite, coherenceGlitch 3s infinite;
+  }
 }
 
 @layer utilities {
