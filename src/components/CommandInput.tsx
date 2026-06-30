@@ -100,7 +100,7 @@ export function CommandInput() {
   };
 
   return (
-    <div className="flex items-center gap-2 px-4 py-2 bg-bulkhead border-t border-trim text-xs">
+    <div className="relative flex items-center gap-2 px-4 py-2 bg-bulkhead border-t border-trim text-xs">
       <span className="text-phosphor-dim">&gt;</span>
       <input
         ref={inputRef}

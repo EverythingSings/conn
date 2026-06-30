@@ -28,7 +28,7 @@ export function StatusBar({ state }: StatusBarProps) {
   const lifeCritical = lifeOffline && state.lifeSupportTimer >= 0 && state.lifeSupportTimer < 60;
 
   return (
-    <header className="flex items-center justify-between px-4 py-2 border-b border-trim bg-bulkhead text-[0.625rem] uppercase tracking-[0.2em]" data-testid="status-bar">
+    <header className="relative flex items-center justify-between px-4 py-2 border-b border-trim bg-bulkhead text-[0.625rem] uppercase tracking-[0.2em]" data-testid="status-bar">
       <div className="flex items-center gap-4">
         <span className="text-phosphor glow-text font-semibold tracking-[0.3em]">
           SHIP
